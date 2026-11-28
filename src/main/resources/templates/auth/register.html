@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Регистрация')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+<main class="container" style="max-width:640px;">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <div class="card">
+        <h1 class="card-title">Регистрация участника</h1>
+        <form method="post" th:action="@{/register}" th:object="${registerRequest}">
+            <div class="form-group">
+                <label>ФИО *</label>
+                <input type="text" th:field="*{fullName}" class="form-control" required>
+                <div class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Где вы учитесь? *</label>
+                <select th:field="*{educationType}" id="educationType" class="form-control" required onchange="onEduChange(true)">
+                    <option value="">— Выберите —</option>
+                    <option th:each="et : ${educationTypes}" th:value="${et}" th:text="${et.label}"></option>
+                </select>
+                <div class="field-error" th:if="${#fields.hasErrors('educationType')}" th:errors="*{educationType}"></div>
+            </div>
+
+            <div id="schoolBlock" style="display:none;">
+                <div class="form-group">
+                    <label>Какая школа? *</label>
+                    <input type="text" th:field="*{schoolName}" id="schoolName" list="instList" class="form-control" maxlength="150">
+                </div>
+                <div class="form-group">
+                    <label>Какой класс? *</label>
+                    <select th:field="*{grade}" id="grade" class="form-control">
+                        <option value="">— Выберите —</option>
+                        <option th:each="g : ${#numbers.sequence(1,11)}" th:value="${g}" th:text="${g + ' класс'}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="higherBlock" style="display:none;">
+                <div class="form-group">
+                    <label>Название колледжа или ВУЗа *</label>
+                    <input type="text" th:field="*{collegeOrUniName}" id="collegeOrUniName" list="instList" class="form-control" maxlength="150">
+                </div>
+                <div class="form-group">
+                    <label>Какой курс? *</label>
+                    <select th:field="*{course}" id="course" class="form-control">
+                        <option value="">— Выберите —</option>
+                        <option th:each="c : ${#numbers.sequence(1,6)}" th:value="${c}" th:text="${c + ' курс'}"></option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>На каком факультете / направлении учитесь? *</label>
+                    <input type="text" th:field="*{faculty}" id="faculty" class="form-control" maxlength="150">
+                </div>
+            </div>
+
+            <datalist id="instList">
+                <option th:each="inst : ${institutions}" th:value="${inst}"></option>
+            </datalist>
+
+            <div class="form-group">
+                <label>E-mail *</label>
+                <input type="email" th:field="*{email}" class="form-control" required>
+                <div class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label>Пароль * (мин. 8 симв., буква и цифра)</label>
+                    <input type="password" th:field="*{password}" class="form-control" required>
+                    <div class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                </div>
+                <div class="form-group">
+                    <label>Подтверждение пароля *</label>
+                    <input type="password" th:field="*{confirmPassword}" class="form-control" required>
+                    <div class="field-error" th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="form-group">
+                    <label>WhatsApp / номер телефона * (+996XXXXXXXXX)</label>
+                    <input type="text" th:field="*{phone}" class="form-control" placeholder="+996700123456" required>
+                    <div class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                </div>
+                <div class="form-group">
+                    <label>Telegram</label>
+                    <input type="text" th:field="*{telegram}" class="form-control" placeholder="@username">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Instagram</label>
+                <input type="text" th:field="*{instagram}" class="form-control" placeholder="@username">
+            </div>
+
+            <div class="form-group">
+                <label>Дополнительная информация</label>
+                <textarea th:field="*{extraInfo}" class="form-control" rows="2" maxlength="500"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;">
+                    <input type="checkbox" th:field="*{consent}" required>
+                    <span>Согласие на обработку персональных данных *</span>
+                </label>
+                <div class="field-error" th:if="${#fields.hasErrors('consent')}" th:errors="*{consent}"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Зарегистрироваться</button>
+        </form>
+        <p style="text-align:center;margin-top:1rem;font-size:0.9rem;">
+            <a th:href="@{/login}">Уже есть аккаунт</a>
+        </p>
+    </div>
+</main>
+<script>
+    function onEduChange(resetFields) {
+        const val = document.getElementById('educationType').value;
+        const schoolBlock = document.getElementById('schoolBlock');
+        const higherBlock = document.getElementById('higherBlock');
+        if (resetFields) {
+            document.getElementById('schoolName').value = '';
+            document.getElementById('grade').value = '';
+            document.getElementById('collegeOrUniName').value = '';
+            document.getElementById('course').value = '';
+            document.getElementById('faculty').value = '';
+        }
+        schoolBlock.style.display = (val === 'SCHOOL') ? 'block' : 'none';
+        higherBlock.style.display = (val === 'COLLEGE' || val === 'UNIVERSITY') ? 'block' : 'none';
+    }
+    onEduChange(false);
+</script>
+</body>
+</html>

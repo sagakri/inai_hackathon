@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' — Платформа хакатонов INAI'">Платформа хакатонов INAI</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<header th:fragment="navbar" class="topbar">
+    <a th:href="@{/}" class="topbar-brand">INAI Hackathon Platform</a>
+    <nav class="topbar-nav">
+        <a th:href="@{/}">Актуальный хакатон</a>
+        <a th:href="@{/about}">О нас</a>
+        <a th:href="@{/partners}">Партнёры</a>
+        <a th:href="@{/faq}">Вопросы</a>
+        <a th:href="@{/leaderboard}">Лидерборд</a>
+
+        <th:block sec:authorize="isAnonymous()">
+            <a th:href="@{/login}" class="btn btn-sm btn-outline" style="color:#0f172a;">LOGIN</a>
+            <a th:href="@{/register}" class="btn btn-sm btn-primary">Регистрация</a>
+        </th:block>
+
+        <th:block sec:authorize="isAuthenticated()">
+            <a th:href="@{/dashboard}">Кабинет</a>
+            <a th:href="@{/teams/my}">Моя команда</a>
+            <a th:if="${userRolesSet != null and userRolesSet.contains(T(kg.inai.hackathon.entity.enums.Role).MENTOR)}"
+               th:href="@{/mentor/room}">Комната ментора</a>
+            <a th:if="${userRolesSet != null and userRolesSet.contains(T(kg.inai.hackathon.entity.enums.Role).JURY)}"
+               th:href="@{/jury/teams}">Жюри</a>
+            <a th:if="${userRolesSet != null and userRolesSet.contains(T(kg.inai.hackathon.entity.enums.Role).ADMIN)}"
+               th:href="@{/admin}">Админ-панель</a>
+            <a th:if="${userRolesSet != null and userRolesSet.size() > 1}"
+               th:href="@{/workspace}" title="Сменить рабочее пространство">Пространства</a>
+            <a th:href="@{/profile}">
+                Профиль
+                <span th:if="${unreadCount != null and unreadCount > 0}" class="badge badge-danger"
+                      th:text="${unreadCount}">0</span>
+            </a>
+            <a th:href="@{/support}">Техподдержка</a>
+            <form th:action="@{/logout}" method="post" style="display:inline; margin:0;">
+                <button type="submit" class="link-btn">Выход</button>
+            </form>
+        </th:block>
+    </nav>
+</header>
+
+<aside th:fragment="adminSidebar(active)" class="sidebar">
+    <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Дашборд</a>
+    <a th:href="@{/admin/hackathons}" th:classappend="${active == 'hackathons'} ? 'active'">Хакатоны</a>
+    <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Участники</a>
+    <a th:href="@{/admin/teams}" th:classappend="${active == 'teams'} ? 'active'">Команды</a>
+    <a th:href="@{/admin/mentors}" th:classappend="${active == 'mentors'} ? 'active'">Менторы</a>
+    <a th:href="@{/admin/assignment}" th:classappend="${active == 'assignment'} ? 'active'">Распределение</a>
+    <a th:href="@{/admin/jury}" th:classappend="${active == 'jury'} ? 'active'">Жюри</a>
+    <a th:href="@{/admin/results}" th:classappend="${active == 'results'} ? 'active'">Результаты</a>
+    <a th:href="@{/admin/audit}" th:classappend="${active == 'audit'} ? 'active'">Журнал</a>
+    <a th:href="@{/admin/support}" th:classappend="${active == 'support'} ? 'active'">Обращения</a>
+    <a th:href="@{/admin/settings}" th:classappend="${active == 'settings'} ? 'active'">Настройки</a>
+</aside>
+
+<div th:fragment="alerts">
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <div th:if="${info}" class="alert alert-info" th:text="${info}"></div>
+</div>
+
+<a th:fragment="floatingSupport" th:href="@{/support}" class="floating-support">Техподдержка</a>
+
+</body>
+</html>

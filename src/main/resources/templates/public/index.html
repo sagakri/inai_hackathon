@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Главная')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<main class="container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="hero" th:if="${featuredHackathon != null}">
+        <span class="badge badge-info" style="background:rgba(255,255,255,0.2);color:#fff;"
+              th:text="${featuredHackathon.status.label}">Статус</span>
+        <h1 th:text="${featuredHackathon.title}">Название хакатона</h1>
+        <p th:text="${featuredHackathon.shortDescription}" style="max-width:720px;opacity:0.95;"></p>
+        <div style="margin-top:1.25rem;">
+            <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-outline">Подробнее</a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/hackathons/{id}(id=${featuredHackathon.id})}"
+               class="btn btn-outline">Подробнее</a>
+            <a th:href="@{/leaderboard}" class="btn btn-primary" style="margin-left:0.5rem;border-color:rgba(255,255,255,0.4);">Лидерборд</a>
+        </div>
+    </section>
+
+    <section class="hero" th:if="${featuredHackathon == null}">
+        <h1>Сейчас нет активных хакатонов</h1>
+        <p>Следите за обновлениями — скоро появятся новые соревнования.</p>
+    </section>
+
+    <section th:if="${activeHackathons.size() > 1}">
+        <h2>Активные хакатоны</h2>
+        <div class="grid grid-2">
+            <div class="card" th:each="h : ${activeHackathons}">
+                <span class="badge badge-info" th:text="${h.status.label}">Статус</span>
+                <h3 class="card-title" th:text="${h.title}" style="margin-top:0.5rem;"></h3>
+                <p th:text="${h.shortDescription}"></p>
+                <p style="font-size:0.85rem;color:var(--muted);">
+                    Дедлайн подачи: <span th:text="${timeUtils.formatBishkek(h.submitDeadline)}"></span> (Asia/Bishkek)
+                </p>
+                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-sm btn-primary">Подробнее</a>
+                <a sec:authorize="isAuthenticated()" th:href="@{/hackathons/{id}(id=${h.id})}" class="btn btn-sm btn-primary">Подробнее</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 class="card-title">Партнёры платформы</h2>
+        <pre style="white-space:pre-wrap;font-family:inherit;margin:0;" th:text="${partnersText}"></pre>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: floatingSupport}"></div>
+</body>
+</html>
