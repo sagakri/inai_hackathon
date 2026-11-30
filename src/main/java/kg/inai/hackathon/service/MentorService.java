@@ -79,11 +79,30 @@ public class MentorService {
         mentorDecisionRepository.save(md);
 
         String oldStatus = team.getStatus().name();
-        TeamStatus newStatus = switch (decision) {
-            case PASS -> TeamStatus.APPROVED;
-            case REJECT -> TeamStatus.REJECTED;
-            case REWORK -> TeamStatus.REWORK;
-        };
+        TeamStatus newStatus;
+        if (decision == Decision.PASS) {
+            boolean allPassed = true;
+            if (hackathon.isRequireAllMentors()) {
+                List<MentorAssignment> assigned = mentorAssignmentRepository.findByTeamIdAndActiveTrue(teamId);
+                List<MentorDecision> history = mentorDecisionRepository.findByTeamIdOrderByDecidedAtDesc(teamId);
+                java.util.Map<Long, Decision> latestByMentor = new java.util.HashMap<>();
+                latestByMentor.put(mentor.getId(), Decision.PASS);
+                for (MentorDecision prev : history) {
+                    latestByMentor.putIfAbsent(prev.getMentor().getId(), prev.getDecision());
+                }
+                for (MentorAssignment ma : assigned) {
+                    if (latestByMentor.get(ma.getMentor().getId()) != Decision.PASS) {
+                        allPassed = false;
+                        break;
+                    }
+                }
+            }
+            newStatus = allPassed ? TeamStatus.APPROVED : TeamStatus.IN_REVIEW;
+        } else if (decision == Decision.REJECT) {
+            newStatus = TeamStatus.REJECTED;
+        } else {
+            newStatus = TeamStatus.REWORK;
+        }
         team.setStatus(newStatus);
         teamRepository.save(team);
 
@@ -91,11 +110,17 @@ public class MentorService {
                 newStatus.name() + (trimmedComment.isEmpty() ? "" : " | " + trimmedComment));
 
         List<TeamMember> members = teamMemberRepository.findByTeamId(teamId);
-        if (decision == Decision.PASS) {
+        if (decision == Decision.PASS && newStatus == TeamStatus.APPROVED) {
             for (TeamMember tm : members) {
                 notificationService.notify(tm.getUser(), "TEAM_APPROVED",
                         "Команда «" + team.getName() + "» допущена к жюри!",
                         "Ментор проверил вашу заявку и пропустил команду к оценке жюри.");
+            }
+        } else if (decision == Decision.PASS) {
+            for (TeamMember tm : members) {
+                notificationService.notify(tm.getUser(), "TEAM_MENTOR_PASS_PARTIAL",
+                        "Ментор одобрил заявку команды «" + team.getName() + "»",
+                        "Ожидается решение остальных назначенных менторов.");
             }
         } else if (decision == Decision.REJECT) {
             for (TeamMember tm : members) {

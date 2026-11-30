@@ -292,6 +292,15 @@ inai_hackaton/
 - **Добавлен тест `src/test/java/kg/inai/hackathon/RateLimiterServiceTest.java`** (проверка лимита и сброса после окна).
 - **Статус проверки**: по запросу пользователя автотесты не запускались в этой среде — требуется ручной прогон `.\mvnw.cmd test`.
 
+### Часть 6 (2026-11-30) — Поддержка нескольких менторов на команду (`mentorsPerTeam`, ТЗ 7.8 / 8.3) ⏳
+- **`Hackathon`**: добавлено поле `requireAllMentors` (по умолчанию `false` — достаточно решения одного ментора по ТЗ 16 #2; при `true` требуется `PASS` от всех назначенных менторов по ТЗ 8.3 #4).
+- **`AssignmentService`**:
+  - `getUnassignedSubmittedTeams()` и `previewRoundRobinMulti()` теперь учитывают `Hackathon.mentorsPerTeam` (назначают `N` разных менторов без конфликта интересов с выравниванием нагрузки).
+  - `confirmRoundRobin()` переведён на `previewRoundRobinMulti()`.
+- **`MentorService.makeDecision()`**: при `PASS` и `requireAllMentors == true` проверяет решения всех активных менторов команды; пока не все одобрили — оставляет статус `IN_REVIEW`.
+- **Добавлен тест `src/test/java/kg/inai/hackathon/MultiMentorRulesTest.java`** (2 теста).
+- **Статус проверки**: по запросу пользователя автотесты не запускались в этой среде — требуется ручной прогон `.\mvnw.cmd test`.
+
 ---
 
 *This journal is updated at each development checkpoint.*

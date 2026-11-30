@@ -45,8 +45,23 @@ public class AssignmentService {
 
     public List<Team> getUnassignedSubmittedTeams(Long hackathonId) {
         List<Team> submitted = teamRepository.findByHackathonIdAndStatus(hackathonId, TeamStatus.SUBMITTED);
-        return submitted.stream()
-                .filter(t -> mentorAssignmentRepository.findByTeamIdAndActiveTrue(t.getId()).isEmpty())
+        List<Team> inReview = teamRepository.findByHackathonIdAndStatus(hackathonId, TeamStatus.IN_REVIEW);
+        List<Team> candidates = new ArrayList<>(submitted);
+        for (Team t : inReview) {
+            int required = (t.getHackathon() != null && t.getHackathon().getMentorsPerTeam() != null)
+                    ? Math.max(1, t.getHackathon().getMentorsPerTeam())
+                    : 1;
+            if (required > 1) {
+                candidates.add(t);
+            }
+        }
+        return candidates.stream()
+                .filter(t -> {
+                    int required = (t.getHackathon() != null && t.getHackathon().getMentorsPerTeam() != null)
+                            ? Math.max(1, t.getHackathon().getMentorsPerTeam())
+                            : 1;
+                    return mentorAssignmentRepository.findByTeamIdAndActiveTrue(t.getId()).size() < required;
+                })
                 .toList();
     }
 
@@ -115,6 +130,20 @@ public class AssignmentService {
      * Computes a round-robin load-balanced preview map: team -> mentor (TZ 7.8: "Распределить поровну").
      */
     public Map<Team, User> previewRoundRobin(Long hackathonId) {
+        Map<Team, List<User>> multi = previewRoundRobinMulti(hackathonId);
+        Map<Team, User> single = new LinkedHashMap<>();
+        for (Map.Entry<Team, List<User>> e : multi.entrySet()) {
+            if (!e.getValue().isEmpty()) {
+                single.put(e.getKey(), e.getValue().get(0));
+            }
+        }
+        return single;
+    }
+
+    /**
+     * Computes a round-robin load-balanced preview supporting mentorsPerTeam >= 1 (TZ 7.8).
+     */
+    public Map<Team, List<User>> previewRoundRobinMulti(Long hackathonId) {
         List<Team> unassigned = getUnassignedSubmittedTeams(hackathonId);
         List<User> mentors = getMentorsForHackathon(hackathonId);
         if (mentors.isEmpty()) {
@@ -131,30 +160,49 @@ public class AssignmentService {
             load.put(m.getId(), currentLoad);
         }
 
-        Map<Team, User> plan = new LinkedHashMap<>();
+        Map<Team, List<User>> plan = new LinkedHashMap<>();
         for (Team team : unassigned) {
-            List<User> eligible = mentors.stream()
-                    .filter(m -> !teamMemberRepository.existsByTeamIdAndUserId(team.getId(), m.getId()))
-                    .sorted(Comparator.comparingLong((User m) -> load.getOrDefault(m.getId(), 0L))
-                            .thenComparingLong(User::getId))
-                    .toList();
-            if (eligible.isEmpty()) {
-                throw new IllegalStateException("Нет доступного ментора без конфликта интересов для команды «" + team.getName() + "»");
+            List<MentorAssignment> activeAssignments = mentorAssignmentRepository.findByTeamIdAndActiveTrue(team.getId());
+            Set<Long> alreadyAssignedIds = new HashSet<>();
+            for (MentorAssignment ma : activeAssignments) {
+                alreadyAssignedIds.add(ma.getMentor().getId());
             }
-            User chosen = eligible.get(0);
-            plan.put(team, chosen);
-            load.put(chosen.getId(), load.get(chosen.getId()) + 1);
+            int required = (team.getHackathon() != null && team.getHackathon().getMentorsPerTeam() != null)
+                    ? Math.max(1, team.getHackathon().getMentorsPerTeam())
+                    : 1;
+            int needed = Math.max(0, required - alreadyAssignedIds.size());
+            List<User> chosenForTeam = new ArrayList<>();
+            for (int slot = 0; slot < needed; slot++) {
+                List<User> eligible = mentors.stream()
+                        .filter(m -> !alreadyAssignedIds.contains(m.getId()))
+                        .filter(m -> !teamMemberRepository.existsByTeamIdAndUserId(team.getId(), m.getId()))
+                        .sorted(Comparator.comparingLong((User m) -> load.getOrDefault(m.getId(), 0L))
+                                .thenComparingLong(User::getId))
+                        .toList();
+                if (eligible.isEmpty()) {
+                    throw new IllegalStateException("Нет доступного ментора без конфликта интересов для команды «" + team.getName() + "»");
+                }
+                User chosen = eligible.get(0);
+                chosenForTeam.add(chosen);
+                alreadyAssignedIds.add(chosen.getId());
+                load.put(chosen.getId(), load.get(chosen.getId()) + 1);
+            }
+            if (!chosenForTeam.isEmpty()) {
+                plan.put(team, chosenForTeam);
+            }
         }
         return plan;
     }
 
     @Transactional
     public void confirmRoundRobin(User admin, Long hackathonId) {
-        Map<Team, User> plan = previewRoundRobin(hackathonId);
+        Map<Team, List<User>> plan = previewRoundRobinMulti(hackathonId);
         Map<Long, List<Long>> byMentor = new LinkedHashMap<>();
-        for (Map.Entry<Team, User> entry : plan.entrySet()) {
-            byMentor.computeIfAbsent(entry.getValue().getId(), k -> new ArrayList<>())
-                    .add(entry.getKey().getId());
+        for (Map.Entry<Team, List<User>> entry : plan.entrySet()) {
+            for (User mentor : entry.getValue()) {
+                byMentor.computeIfAbsent(mentor.getId(), k -> new ArrayList<>())
+                        .add(entry.getKey().getId());
+            }
         }
         for (Map.Entry<Long, List<Long>> entry : byMentor.entrySet()) {
             assignTeamsToMentor(admin, entry.getValue(), entry.getKey());
