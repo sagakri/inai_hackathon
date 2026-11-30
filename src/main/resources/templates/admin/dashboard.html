@@ -62,13 +62,14 @@
                     <h2 class="card-title">Прогресс менторов</h2>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Ментор</th><th>Назнач.</th><th>Провер.</th><th>Ост.</th><th>Прогресс</th></tr></thead>
+                            <thead><tr><th>Ментор</th><th>Назнач.</th><th>Провер.</th><th>Ост.</th><th>Ср. время</th><th>Прогресс</th></tr></thead>
                             <tbody>
                             <tr th:each="row : ${mentorProgress}" th:classappend="${row.alert} ? 'row-alert'">
                                 <td th:text="${row.mentor.fullName}"></td>
                                 <td th:text="${row.assigned}"></td>
                                 <td th:text="${row.reviewed}"></td>
                                 <td th:text="${row.remaining}"></td>
+                                <td th:text="${row.avgHours}"></td>
                                 <td style="min-width:100px;">
                                     <div class="progress-bar"><div class="progress-fill" th:style="${'width:' + row.percent + '%'}"></div></div>
                                     <small th:text="${row.percent + '%'}"></small>
@@ -83,11 +84,12 @@
                     <h2 class="card-title">Прогресс жюри</h2>
                     <div class="table-wrap">
                         <table>
-                            <thead><tr><th>Член жюри</th><th>Оценено</th><th>Прогресс</th></tr></thead>
+                            <thead><tr><th>Член жюри</th><th>Оценено</th><th>Ср. балл</th><th>Прогресс</th></tr></thead>
                             <tbody>
                             <tr th:each="row : ${juryProgress}">
                                 <td th:text="${row.jury.fullName}"></td>
                                 <td th:text="${row.done + ' из ' + row.expected}"></td>
+                                <td th:text="${row.avgScore}"></td>
                                 <td style="min-width:100px;">
                                     <div class="progress-bar"><div class="progress-fill" th:style="${'width:' + row.percent + '%'}"></div></div>
                                     <small th:text="${row.percent + '%'}"></small>

@@ -144,6 +144,18 @@ public class AdminController {
                         && ma.getTeam().getStatus() != TeamStatus.SUBMITTED).count();
                 int pct = assigned.isEmpty() ? 0 : (int) ((rev * 100.0) / assigned.size());
                 boolean alert = hoursToMentorDeadline < 24 && !assigned.isEmpty() && rev < (assigned.size() / 2.0);
+                List<Double> reviewHours = new ArrayList<>();
+                for (MentorAssignment ma : assigned) {
+                    mentorDecisionRepository.findByTeamIdOrderByDecidedAtDesc(ma.getTeam().getId()).stream()
+                            .filter(d -> d.getMentor().getId().equals(m.getId()))
+                            .findFirst()
+                            .ifPresent(d -> {
+                                double hrs = Math.max(0.0, Duration.between(ma.getAssignedAt(), d.getDecidedAt()).toMinutes() / 60.0);
+                                reviewHours.add(hrs);
+                            });
+                }
+                String avgHours = reviewHours.isEmpty() ? "—"
+                        : String.format(Locale.US, "%.1f ч", reviewHours.stream().mapToDouble(Double::doubleValue).average().orElse(0));
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("mentor", m);
                 row.put("assigned", assigned.size());
@@ -151,6 +163,7 @@ public class AdminController {
                 row.put("remaining", assigned.size() - rev);
                 row.put("percent", pct);
                 row.put("alert", alert);
+                row.put("avgHours", avgHours);
                 mentorProgress.add(row);
             }
             model.addAttribute("mentorProgress", mentorProgress);
@@ -162,15 +175,22 @@ public class AdminController {
                         ? juryAssignmentRepository.findByJuryId(j.getId()).stream()
                         .filter(ja -> ja.getTeam().getHackathon().getId().equals(hId)).toList().size()
                         : (int) approvedCount;
-                long done = juryScoreRepository.findByJuryIdAndDraftFalse(j.getId()).stream()
+                List<JuryScore> judgeScores = juryScoreRepository.findByJuryIdAndDraftFalse(j.getId()).stream()
                         .filter(s -> s.getTeam().getHackathon().getId().equals(hId))
+                        .toList();
+                long done = judgeScores.stream()
                         .map(s -> s.getTeam().getId()).distinct().count();
                 int pct = expected == 0 ? 0 : (int) Math.min(100, (done * 100.0) / expected);
+                String avgGiven = judgeScores.isEmpty() ? "—"
+                        : String.format(Locale.US, "%.1f%%", judgeScores.stream()
+                        .mapToDouble(s -> (s.getScore() * 100.0) / Math.max(1, s.getCriterion().getMaxScore()))
+                        .average().orElse(0));
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("jury", j);
                 row.put("done", done);
                 row.put("expected", expected);
                 row.put("percent", pct);
+                row.put("avgScore", avgGiven);
                 juryProgress.add(row);
             }
             model.addAttribute("juryProgress", juryProgress);
