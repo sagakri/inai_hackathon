@@ -2,18 +2,28 @@ package kg.inai.hackathon.service;
 
 import kg.inai.hackathon.entity.Criterion;
 import kg.inai.hackathon.entity.Hackathon;
+import kg.inai.hackathon.entity.MentorAssignment;
+import kg.inai.hackathon.entity.Team;
+import kg.inai.hackathon.entity.TeamMember;
 import kg.inai.hackathon.entity.User;
 import kg.inai.hackathon.entity.enums.HackathonStatus;
 import kg.inai.hackathon.entity.enums.JuryMode;
+import kg.inai.hackathon.entity.enums.TeamStatus;
 import kg.inai.hackathon.repository.CriterionRepository;
 import kg.inai.hackathon.repository.HackathonRepository;
+import kg.inai.hackathon.repository.MentorAssignmentRepository;
+import kg.inai.hackathon.repository.NotificationRepository;
+import kg.inai.hackathon.repository.TeamMemberRepository;
 import kg.inai.hackathon.repository.TeamRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class HackathonService {
@@ -21,15 +31,27 @@ public class HackathonService {
     private final HackathonRepository hackathonRepository;
     private final CriterionRepository criterionRepository;
     private final TeamRepository teamRepository;
+    private final TeamMemberRepository teamMemberRepository;
+    private final MentorAssignmentRepository mentorAssignmentRepository;
+    private final NotificationRepository notificationRepository;
+    private final NotificationService notificationService;
     private final AuditService auditService;
 
     public HackathonService(HackathonRepository hackathonRepository,
                             CriterionRepository criterionRepository,
                             TeamRepository teamRepository,
+                            TeamMemberRepository teamMemberRepository,
+                            MentorAssignmentRepository mentorAssignmentRepository,
+                            NotificationRepository notificationRepository,
+                            NotificationService notificationService,
                             AuditService auditService) {
         this.hackathonRepository = hackathonRepository;
         this.criterionRepository = criterionRepository;
         this.teamRepository = teamRepository;
+        this.teamMemberRepository = teamMemberRepository;
+        this.mentorAssignmentRepository = mentorAssignmentRepository;
+        this.notificationRepository = notificationRepository;
+        this.notificationService = notificationService;
         this.auditService = auditService;
     }
 
@@ -245,6 +267,69 @@ public class HackathonService {
                 h.setStatus(next);
                 hackathonRepository.save(h);
                 auditService.log(null, "AUTO_STAGE_SWITCH", "hackathon", h.getId(), old, next.name());
+            }
+        }
+    }
+
+    @Scheduled(fixedRate = 300000)
+    @Transactional
+    public void sendDeadlineReminders() {
+        checkAndSendDeadlineReminders(Instant.now());
+    }
+
+    @Transactional
+    public void checkAndSendDeadlineReminders(Instant now) {
+        Instant in24Hours = now.plus(24, ChronoUnit.HOURS);
+        List<Hackathon> active = hackathonRepository.findByStatusInOrderByRegStartAsc(List.of(
+                HackathonStatus.PUBLISHED, HackathonStatus.RUNNING, HackathonStatus.MENTORING
+        ));
+        for (Hackathon h : active) {
+            if (h.getSubmitDeadline() != null && h.getSubmitDeadline().isAfter(now)
+                    && !h.getSubmitDeadline().isAfter(in24Hours)
+                    && (h.getStatus() == HackathonStatus.PUBLISHED || h.getStatus() == HackathonStatus.RUNNING)) {
+                sendSubmitReminders(h);
+            }
+            if (h.getMentorDeadline() != null && h.getMentorDeadline().isAfter(now)
+                    && !h.getMentorDeadline().isAfter(in24Hours)
+                    && (h.getStatus() == HackathonStatus.RUNNING || h.getStatus() == HackathonStatus.MENTORING)) {
+                sendMentorReminders(h);
+            }
+        }
+    }
+
+    private void sendSubmitReminders(Hackathon h) {
+        List<Team> draftTeams = teamRepository.findByHackathonIdAndStatus(h.getId(), TeamStatus.DRAFT);
+        String title = "До дедлайна подачи работ менее 24 ч: " + h.getTitle();
+        for (Team team : draftTeams) {
+            for (TeamMember tm : teamMemberRepository.findByTeamId(team.getId())) {
+                User member = tm.getUser();
+                if (!notificationRepository.existsByUserIdAndTypeAndTitleContaining(
+                        member.getId(), "SUBMIT_REMINDER_24H", h.getTitle())) {
+                    notificationService.notify(member, "SUBMIT_REMINDER_24H", title,
+                            "Команда «" + team.getName() + "» ещё не отправила работу. Успейте подать ссылки до закрытия приёма.");
+                }
+            }
+        }
+    }
+
+    private void sendMentorReminders(Hackathon h) {
+        List<Team> inReviewTeams = teamRepository.findByHackathonIdAndStatus(h.getId(), TeamStatus.IN_REVIEW);
+        Map<Long, Integer> remainingByMentor = new LinkedHashMap<>();
+        Map<Long, User> mentors = new LinkedHashMap<>();
+        for (Team team : inReviewTeams) {
+            for (MentorAssignment ma : mentorAssignmentRepository.findByTeamIdAndActiveTrue(team.getId())) {
+                User mentor = ma.getMentor();
+                mentors.putIfAbsent(mentor.getId(), mentor);
+                remainingByMentor.merge(mentor.getId(), 1, Integer::sum);
+            }
+        }
+        String title = "До дедлайна отсева менее 24 ч: " + h.getTitle();
+        for (Map.Entry<Long, Integer> entry : remainingByMentor.entrySet()) {
+            User mentor = mentors.get(entry.getKey());
+            if (!notificationRepository.existsByUserIdAndTypeAndTitleContaining(
+                    mentor.getId(), "MENTOR_REMINDER_24H", h.getTitle())) {
+                notificationService.notify(mentor, "MENTOR_REMINDER_24H", title,
+                        "У вас осталось непроверенных команд: " + entry.getValue() + ". Завершите проверку до закрытия этапа отсева.");
             }
         }
     }
