@@ -33,6 +33,7 @@ public class ParticipantController {
     private final MentorAssignmentRepository mentorAssignmentRepository;
     private final MentorDecisionRepository mentorDecisionRepository;
     private final TeamCommentRepository teamCommentRepository;
+    private final RateLimiterService rateLimiterService;
 
     public ParticipantController(HackathonService hackathonService,
                                  TeamService teamService,
@@ -44,7 +45,8 @@ public class ParticipantController {
                                  SubmissionRepository submissionRepository,
                                  MentorAssignmentRepository mentorAssignmentRepository,
                                  MentorDecisionRepository mentorDecisionRepository,
-                                 TeamCommentRepository teamCommentRepository) {
+                                 TeamCommentRepository teamCommentRepository,
+                                 RateLimiterService rateLimiterService) {
         this.hackathonService = hackathonService;
         this.teamService = teamService;
         this.userService = userService;
@@ -56,6 +58,7 @@ public class ParticipantController {
         this.mentorAssignmentRepository = mentorAssignmentRepository;
         this.mentorDecisionRepository = mentorDecisionRepository;
         this.teamCommentRepository = teamCommentRepository;
+        this.rateLimiterService = rateLimiterService;
     }
 
     private User getActor(Authentication auth) {
@@ -196,6 +199,10 @@ public class ParticipantController {
             return "redirect:/teams/" + id;
         }
         User user = getActor(auth);
+        if (!rateLimiterService.tryAcquire("submit:" + user.getId(), 10, Duration.ofMinutes(15))) {
+            ra.addFlashAttribute("error", "Слишком частая отправка работы. Подождите несколько минут.");
+            return "redirect:/teams/" + id;
+        }
         try {
             Submission sub = teamService.submitWork(user, id, form);
             ra.addFlashAttribute("success", "Работа отправлена! Версия " + sub.getVersion());

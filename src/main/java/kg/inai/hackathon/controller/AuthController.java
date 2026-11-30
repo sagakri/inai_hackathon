@@ -1,5 +1,6 @@
 package kg.inai.hackathon.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import kg.inai.hackathon.dto.RegisterRequest;
@@ -11,6 +12,7 @@ import kg.inai.hackathon.security.AuthHandlers;
 import kg.inai.hackathon.security.CustomUserDetailsService;
 import kg.inai.hackathon.security.TwoFactorService;
 import kg.inai.hackathon.service.PlatformSettingService;
+import kg.inai.hackathon.service.RateLimiterService;
 import kg.inai.hackathon.service.UserService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -19,6 +21,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.time.Duration;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -29,15 +32,18 @@ public class AuthController {
     private final UserRepository userRepository;
     private final TwoFactorService twoFactorService;
     private final PlatformSettingService settingService;
+    private final RateLimiterService rateLimiterService;
 
     public AuthController(UserService userService,
                           UserRepository userRepository,
                           TwoFactorService twoFactorService,
-                          PlatformSettingService settingService) {
+                          PlatformSettingService settingService,
+                          RateLimiterService rateLimiterService) {
         this.userService = userService;
         this.userRepository = userRepository;
         this.twoFactorService = twoFactorService;
         this.settingService = settingService;
+        this.rateLimiterService = rateLimiterService;
     }
 
     @GetMapping("/login")
@@ -121,7 +127,15 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public String forgotPassword(@RequestParam String email, Model model) {
+    public String forgotPassword(@RequestParam String email, HttpServletRequest request, Model model) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        String clientIp = (forwarded != null && !forwarded.isBlank())
+                ? forwarded.split(",")[0].trim()
+                : request.getRemoteAddr();
+        if (!rateLimiterService.tryAcquire("forgot:" + clientIp, 5, Duration.ofMinutes(15))) {
+            model.addAttribute("error", "Слишком много запросов на восстановление пароля. Попробуйте через 15 минут.");
+            return "auth/forgot_password";
+        }
         String token = userService.createResetToken(email);
         // Same response regardless of whether email exists (TZ 6.4), plus prototype link hint in dev logs
         model.addAttribute("info", "Если указанный e-mail зарегистрирован, на него отправлена одноразовая ссылка для восстановления пароля (действует 30 минут).");
