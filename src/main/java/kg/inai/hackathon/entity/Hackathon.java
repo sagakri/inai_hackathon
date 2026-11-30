@@ -63,9 +63,6 @@ public class Hackathon {
     @Column(name = "mentors_per_team", nullable = false)
     private Short mentorsPerTeam = 1;
 
-    @Column(name = "require_all_mentors", nullable = false)
-    private boolean requireAllMentors = false;
-
     @Column(name = "auto_stages", nullable = false)
     private boolean autoStages = true;
 
@@ -136,9 +133,6 @@ public class Hackathon {
 
     public Short getMentorsPerTeam() { return mentorsPerTeam; }
     public void setMentorsPerTeam(Short mentorsPerTeam) { this.mentorsPerTeam = mentorsPerTeam; }
-
-    public boolean isRequireAllMentors() { return requireAllMentors; }
-    public void setRequireAllMentors(boolean requireAllMentors) { this.requireAllMentors = requireAllMentors; }
 
     public boolean isAutoStages() { return autoStages; }
     public void setAutoStages(boolean autoStages) { this.autoStages = autoStages; }

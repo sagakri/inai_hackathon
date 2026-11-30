@@ -1001,6 +1001,66 @@ public class AdminController {
         w.flush();
     }
 
+    @GetMapping("/results/export-excel")
+    public void exportResultsExcel(@RequestParam Long hackathonId, HttpServletResponse response) throws IOException {
+        Hackathon h = hackathonService.getById(hackathonId);
+        List<TeamScoreResult> results = scoringService.calculateResults(hackathonId);
+        response.setContentType("application/vnd.ms-excel; charset=UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=results_hackathon_" + hackathonId + ".xls");
+        PrintWriter w = new PrintWriter(response.getOutputStream(), true, StandardCharsets.UTF_8);
+
+        w.println("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+        w.println("<?mso-application progid=\"Excel.Sheet\"?>");
+        w.println("<Workbook xmlns=\"urn:schemas-microsoft-com:office:spreadsheet\" xmlns:ss=\"urn:schemas-microsoft-com:office:spreadsheet\">");
+        w.println("<Styles><Style ss:ID=\"hdr\"><Font ss:Bold=\"1\"/></Style></Styles>");
+        w.println("<Worksheet ss:Name=\"Results\"><Table>");
+
+        w.print("<Row>");
+        writeXmlCell(w, "Место", true);
+        writeXmlCell(w, "Команда", true);
+        writeXmlCell(w, "УЗ", true);
+        writeXmlCell(w, "Призовое место", true);
+        for (Criterion c : h.getCriteria()) {
+            writeXmlCell(w, c.getName() + " (ср.)", true);
+        }
+        writeXmlCell(w, "Итог", true);
+        w.println("</Row>");
+
+        for (TeamScoreResult r : results) {
+            w.print("<Row>");
+            writeXmlNumberCell(w, String.valueOf(r.getRank()));
+            writeXmlCell(w, r.getTeam().getName(), false);
+            writeXmlCell(w, r.getTeam().getTeamlead().getInstitution(), false);
+            writeXmlCell(w, r.getTeam().getPrizePlace() != null ? r.getTeam().getPrizePlace() : "", false);
+            for (Criterion c : h.getCriteria()) {
+                BigDecimal avg = r.getCriterionAvgMap().getOrDefault(c.getId(), BigDecimal.ZERO);
+                writeXmlNumberCell(w, avg.toPlainString());
+            }
+            writeXmlNumberCell(w, r.getTotalScore().toPlainString());
+            w.println("</Row>");
+        }
+        w.println("</Table></Worksheet></Workbook>");
+        w.flush();
+    }
+
+    private void writeXmlCell(PrintWriter w, String val, boolean header) {
+        String style = header ? " ss:StyleID=\"hdr\"" : "";
+        w.print("<Cell" + style + "><Data ss:Type=\"String\">" + escapeXml(val) + "</Data></Cell>");
+    }
+
+    private void writeXmlNumberCell(PrintWriter w, String num) {
+        w.print("<Cell><Data ss:Type=\"Number\">" + escapeXml(num) + "</Data></Cell>");
+    }
+
+    private String escapeXml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&apos;");
+    }
+
     // А-11. Журнал действий
     @GetMapping("/audit")
     public String audit(@RequestParam(required = false) String actor,

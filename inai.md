@@ -301,6 +301,13 @@ inai_hackaton/
 - **Добавлен тест `src/test/java/kg/inai/hackathon/MultiMentorRulesTest.java`** (2 теста).
 - **Статус проверки**: по запросу пользователя автотесты не запускались в этой среде — требуется ручной прогон `.\mvnw.cmd test`.
 
+### Часть 7 (2026-11-30) — Excel-экспорт результатов (ТЗ 7.10) и фикс дубля `Hackathon` ⏳
+- **`Hackathon.java`**: удалён дубликат поля/геттера `requireAllMentors`, обнаруженный при сверке с формой `hackathon_form.html`.
+- **`AdminController.java`**: добавлен эндпоинт `GET /admin/results/export-excel?hackathonId=...` (формат Excel SpreadsheetML `.xls` с поддержкой кириллицы UTF-8 и экранированием XML, без лишних внешних зависимостей).
+- **`templates/admin/results.html`**: добавлена кнопка `⬇ Экспорт Excel` рядом с `⬇ Экспорт CSV`.
+- **Итог по расхождениям с ТЗ v1.0**: все 5 выявленных расхождений (e2e-тест, 24h-напоминания, rate limiting, `mentorsPerTeam` / `requireAllMentors`, Excel-экспорт) закрыты в коде.
+- **Статус проверки**: автотесты не запускались в этой среде — требуется ручной прогон `.\mvnw.cmd test`.
+
 ---
 
 *This journal is updated at each development checkpoint.*

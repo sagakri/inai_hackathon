@@ -29,11 +29,16 @@
                     </select>
                 </form>
 
-                <!-- CSV Export -->
+                <!-- CSV & Excel Export -->
                 <a th:if="${selectedHackathon != null}"
                    th:href="@{/admin/results/export(hackathonId=${selectedHackathon.id})}"
                    class="btn btn-secondary">
                     ⬇ Экспорт CSV
+                </a>
+                <a th:if="${selectedHackathon != null}"
+                   th:href="@{/admin/results/export-excel(hackathonId=${selectedHackathon.id})}"
+                   class="btn btn-secondary">
+                    ⬇ Экспорт Excel
                 </a>
             </div>
         </div>
