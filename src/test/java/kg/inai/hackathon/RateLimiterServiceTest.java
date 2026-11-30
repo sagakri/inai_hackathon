@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,6 +27,6 @@ class RateLimiterServiceTest {
         assertTrue(limiter.tryAcquire("forgot:10.0.0.2", 5, window, t0.plusSeconds(10)));
 
         // After 15m + 1s, old entries expire
-        assertTrue(limiter.tryAcquire("forgot:127.0.0.1", 5, window, t0.plusMinutes(15).plusSeconds(1)));
+        assertTrue(limiter.tryAcquire("forgot:127.0.0.1", 5, window, t0.plus(15, ChronoUnit.MINUTES).plusSeconds(1)));
     }
 }
