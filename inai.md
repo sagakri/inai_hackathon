@@ -251,6 +251,15 @@ inai_hackaton/
 - **Результат прогона `.\mvnw.cmd test`**: **10/10 тестов пройдены** (`CoreBusinessRulesTest`: 4, `HackathonApplicationTests`: 1, `WebSmokeTests`: 5; `Failures: 0, Errors: 0, Skipped: 0`).
 - **Следующий шаг (Часть 2, после проверки пользователем)**: расширение тестового покрытия (COI-проверки в `AssignmentService`, логика `JuryService`, сброс пароля/блокировка входа) либо доработка функционала из списка ограничений прототипа.
 
+### Часть 2 (2026-11-30) — Тесты COI, распределения менторов и правил жюри ✅
+- **Добавлен `src/test/java/kg/inai/hackathon/AssignmentAndJuryRulesTest.java`** (6 тестов):
+  - `AssignmentService.assignTeamsToMentor()` — блокировка при конфликте интересов (ментор состоит в команде) и перевод команды из `SUBMITTED` в `IN_REVIEW`.
+  - `AssignmentService.previewRoundRobin()` — равномерное распределение нагрузки между менторами с обходом конфликта интересов (ТЗ 7.8).
+  - `JuryService.saveScores()` — запрет оценки команды её бывшим/текущим ментором (COI), валидация диапазона баллов (`0..maxScore`).
+  - `JuryService.getTeamForJuryOrThrow()` — блокировка доступа к неназначенной команде в режиме `JuryMode.POOLS`.
+- **Результат прогона `.\mvnw.cmd test`**: **16/16 тестов пройдены** (`AssignmentAndJuryRulesTest`: 6, `CoreBusinessRulesTest`: 4, `HackathonApplicationTests`: 1, `WebSmokeTests`: 5; `Failures: 0, Errors: 0, Skipped: 0`).
+- **Следующий шаг (Часть 3, после проверки пользователем)**: сверка с оригинальным файлом ТЗ (если пользователь предоставит путь/доступ) и доработка выявленных расхождений либо закрытие ограничений прототипа.
+
 ---
 
 *This journal is updated at each development checkpoint.*
