@@ -3,7 +3,7 @@
 > **Project**: Platform for Hackathons — INAI.KG (Kyrgyzstan)
 > **Stack**: Spring Boot 3.3.5 · Java 17 · Thymeleaf · Spring Security · Spring Data JPA · H2
 > **Package root**: `kg.inai.hackathon`
-> **Last updated**: 2026-11-28
+> **Last updated**: 2026-11-30
 
 ---
 
@@ -206,7 +206,7 @@ Runs automatically on first startup when DB is empty.
 1. **Email** — `NotificationService` only logs emails to console; no real SMTP configured
 2. **2FA** — OTP printed to console instead of sent via SMS
 3. **File uploads** — Not implemented (TZ mentions profile photo; currently URL-only)
-4. **Tests** — No unit or integration tests written yet
+4. **Tests** — Smoke-тесты (`HackathonApplicationTests`, `WebSmokeTests`) и базовые unit-тесты бизнес-правил (`CoreBusinessRulesTest`) работают; дальнейшее покрытие (COI, Round-Robin, Jury Pools) запланировано в следующих частях.
 5. **Production DB** — Uses H2 file DB; for prod, switch to PostgreSQL in `application.properties`
 6. **Password reset** — Reset token stored in DB, reset link logged to console (no email delivery)
 
@@ -236,6 +236,20 @@ inai_hackaton/
                 ├── jury/
                 └── admin/
 ```
+
+---
+
+## Прогресс по этапам
+
+### Часть 1 (2026-11-30) — Требования, базовые автотесты и синхронизация с GitHub ✅
+- **БД**: оставлена на H2 (`jdbc:h2:file:./data/hackathon;AUTO_SERVER=TRUE` для dev, in-memory H2 для тестов).
+- **Документация окружения**: создан `REQUIREMENTS.md` с точными версиями (Java 17, Spring Boot 3.3.5, Maven Wrapper 3.3.4 / Maven 3.9.11, список стартеров из `pom.xml`, инструкции по переносу и запуску).
+- **Модульные тесты бизнес-логики**: добавлен `src/test/java/kg/inai/hackathon/CoreBusinessRulesTest.java`:
+  - `ScoringService.calculateResults()` — проверка формулы ТЗ 10.1 и разрешения ничьих по ТЗ 10.2 (по наибольшему вкладу топового критерия).
+  - `MentorService.makeDecision()` — проверка минимальной длины комментария при `REJECT` (≥ 30 символов по ТЗ 8.3) и перевода команды в `APPROVED` при `PASS` с записью в аудит.
+  - `TeamService.submitWork()` — проверка серверного ограничения ТЗ 6.9 (отправка работы доступна только тимлиду).
+- **Результат прогона `.\mvnw.cmd test`**: **10/10 тестов пройдены** (`CoreBusinessRulesTest`: 4, `HackathonApplicationTests`: 1, `WebSmokeTests`: 5; `Failures: 0, Errors: 0, Skipped: 0`).
+- **Следующий шаг (Часть 2, после проверки пользователем)**: расширение тестового покрытия (COI-проверки в `AssignmentService`, логика `JuryService`, сброс пароля/блокировка входа) либо доработка функционала из списка ограничений прототипа.
 
 ---
 
