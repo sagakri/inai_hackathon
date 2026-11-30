@@ -169,7 +169,7 @@
                         </tr>
 
                         <!-- ─── Detail / action row (hidden by default) ─── -->
-                        <tr th:id="'detail-' + ${ticket.id}" style="display:none;background:#f8fafc;">
+                        <tr th:id="'detail-' + ${ticket.id}" style="display:none;background:var(--bg-elevated);">
                             <td colspan="8" style="padding:1.25rem 1.5rem;">
 
                                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start;">
@@ -178,7 +178,7 @@
                                     <div>
                                         <h4 style="margin:0 0 0.5rem;">Текст обращения</h4>
                                         <div class="card"
-                                             style="background:#fff;padding:0.75rem 1rem;white-space:pre-wrap;font-size:0.9rem;max-height:14rem;overflow-y:auto;"
+                                             style="background:var(--surface);padding:0.75rem 1rem;white-space:pre-wrap;font-size:0.9rem;max-height:14rem;overflow-y:auto;"
                                              th:text="${ticket.body}"></div>
 
                                         <div th:if="${ticket.reply != null and !ticket.reply.isBlank()}"
@@ -198,7 +198,7 @@
                                     <div style="display:flex;flex-direction:column;gap:1rem;">
 
                                         <!-- Reply form -->
-                                        <div class="card" style="background:#fff;padding:1rem;">
+                                        <div class="card" style="background:var(--surface);padding:1rem;">
                                             <h4 style="margin:0 0 0.75rem;">Ответить / сменить статус</h4>
                                             <form th:action="@{/admin/support/{id}/reply(id=${ticket.id})}"
                                                   method="post">
@@ -238,7 +238,7 @@
                                         </div>
 
                                         <!-- Assign form -->
-                                        <div class="card" style="background:#fff;padding:1rem;">
+                                        <div class="card" style="background:var(--surface);padding:1rem;">
                                             <h4 style="margin:0 0 0.75rem;">Назначить ответственного</h4>
                                             <form th:action="@{/admin/support/{id}/assign(id=${ticket.id})}"
                                                   method="post"

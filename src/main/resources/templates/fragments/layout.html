@@ -3,23 +3,33 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${title} + ' — Платформа хакатонов INAI'">Платформа хакатонов INAI</title>
+    <title th:text="${title} + ' — FIN-FUTURE 2026 | INAI.KG'">FIN-FUTURE 2026 — INAI.KG</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 
 <header th:fragment="navbar" class="topbar">
-    <a th:href="@{/}" class="topbar-brand">INAI Hackathon Platform</a>
-    <nav class="topbar-nav">
-        <a th:href="@{/}">Актуальный хакатон</a>
+    <div class="topbar-left">
+        <a th:href="@{/}" class="topbar-brand">
+            <span class="brand-mark">INAI.KG</span>
+            <span>FIN-FUTURE 2026</span>
+        </a>
+        <button type="button" id="navToggle" class="nav-toggle" aria-label="Открыть меню" aria-expanded="false" aria-controls="topbarNav"
+                onclick="var n=document.getElementById('topbarNav');var o=n.classList.toggle('is-open');this.setAttribute('aria-expanded',o);">
+            ☰
+        </button>
+    </div>
+
+    <nav id="topbarNav" class="topbar-nav" aria-label="Основная навигация">
+        <a th:href="@{/}">Хакатон</a>
         <a th:href="@{/about}">О нас</a>
         <a th:href="@{/partners}">Партнёры</a>
         <a th:href="@{/faq}">Вопросы</a>
         <a th:href="@{/leaderboard}">Лидерборд</a>
 
         <th:block sec:authorize="isAnonymous()">
-            <a th:href="@{/login}" class="btn btn-sm btn-outline" style="color:#0f172a;">LOGIN</a>
-            <a th:href="@{/register}" class="btn btn-sm btn-primary">Регистрация</a>
+            <a th:href="@{/login}" class="btn btn-sm btn-outline">Войти</a>
+            <a th:href="@{/register}" class="btn btn-sm btn-cta">Зарегистрироваться</a>
         </th:block>
 
         <th:block sec:authorize="isAuthenticated()">
@@ -46,7 +56,7 @@
     </nav>
 </header>
 
-<aside th:fragment="adminSidebar(active)" class="sidebar">
+<aside th:fragment="adminSidebar(active)" class="sidebar" aria-label="Меню администратора">
     <a th:href="@{/admin}" th:classappend="${active == 'dashboard'} ? 'active'">Дашборд</a>
     <a th:href="@{/admin/hackathons}" th:classappend="${active == 'hackathons'} ? 'active'">Хакатоны</a>
     <a th:href="@{/admin/users}" th:classappend="${active == 'users'} ? 'active'">Участники</a>
@@ -61,12 +71,51 @@
 </aside>
 
 <div th:fragment="alerts">
-    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
-    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
-    <div th:if="${info}" class="alert alert-info" th:text="${info}"></div>
+    <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+    <div th:if="${info}" class="alert alert-info" role="status" th:text="${info}"></div>
 </div>
 
 <a th:fragment="floatingSupport" th:href="@{/support}" class="floating-support">Техподдержка</a>
+
+<footer th:fragment="footer" class="site-footer">
+    <div class="footer-inner">
+        <div class="footer-brand">
+            <div class="topbar-brand">
+                <span class="brand-mark">INAI.KG</span>
+                <span>FIN-FUTURE 2026</span>
+            </div>
+            <p style="margin:0.35rem 0 0 0;max-width:340px;">
+                Кыргызско-Германский институт прикладной информатики (INAI.KG). Хакатон «Искусственный интеллект в финансах» для учащихся 8–11 классов и студентов 1–2 курсов колледжей.
+            </p>
+        </div>
+
+        <div>
+            <h3 class="footer-title">Навигация</h3>
+            <div class="footer-links">
+                <a th:href="@{/}">Актуальный хакатон</a>
+                <a th:href="@{/about}">О нас</a>
+                <a th:href="@{/partners}">Партнёры</a>
+                <a th:href="@{/faq}">Вопросы и ответы</a>
+                <a th:href="@{/leaderboard}">Лидерборд</a>
+            </div>
+        </div>
+
+        <div>
+            <h3 class="footer-title">Контакты</h3>
+            <div class="footer-links">
+                <a href="mailto:info@inai.kg">info@inai.kg</a>
+                <a href="tel:+996500549238">+996 500 549 238</a>
+                <span>улица Анкара, 1/5, Бишкек</span>
+                <a th:href="@{/support}">Написать в техподдержку</a>
+            </div>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <span>© 2026 INAI.KG — Платформа проведения хакатонов</span>
+        <span>FIN-FUTURE 2026 · AI &amp; FinTech</span>
+    </div>
+</footer>
 
 </body>
 </html>
