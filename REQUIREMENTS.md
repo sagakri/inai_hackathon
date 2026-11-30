@@ -80,6 +80,11 @@
    ```powershell
    .\mvnw.cmd spring-boot:run
    ```
+   > Если проект лежит в папке с кириллицей в пути (например, `OneDrive\Документы\...`), на Windows `spring-boot:run` может не найти главный класс. В этом случае используйте сборку и запуск JAR:
+   > ```powershell
+   > .\mvnw.cmd clean package -DskipTests
+   > java -jar target\hackathon-platform-1.0.0.jar
+   > ```
 5. **Открыть в браузере**:
    - Приложение: http://localhost:8080
    - H2 Console: http://localhost:8080/h2-console
